@@ -1,70 +1,72 @@
-# Multi-Task Grokking: Holographic Solutions, Saddle-Mediated Transitions, and a Weight Decay Phase Diagram
+# Global Low-Rank, Local Full-Rank: The Holographic Encoding of Learned Algorithms
 
 Code and figures for the paper:
 
-> **Multi-Task Grokking Reveals Holographic Solutions, Saddle-Mediated Transitions, and a Weight Decay Phase Diagram**
+> **Global Low-Rank, Local Full-Rank: The Holographic Encoding of Learned Algorithms**
 > Yongzhong Xu (2026)
 
-## Key Findings
+## Overview
 
-We train shared-trunk Transformers on dual-task (mod-add + mod-mul) and tri-task (mod-add + mod-mul + mod-sq) modular arithmetic across a systematic weight decay sweep (up to 90 runs), and discover five consistent phenomena:
+We train shared-trunk Transformers on three modular arithmetic tasks (addition, multiplication, and x^2+y^2, all mod 97) across three model scales (315K--2.2M parameters) and five weight decay settings (15 conditions total). We systematically compare three reconstruction methods for the learned weights:
 
-1. **Staggered grokking order** &mdash; Multiplication generalizes first, followed by squaring and then addition, with consistent delays across seeds.
+| Method | What it does | Result |
+|--------|-------------|--------|
+| **Trajectory PCA** | Project final weights onto top-k PCs of the training trajectory | 3--5 PCs recover >95% accuracy |
+| **Per-matrix SVD** | Truncate each weight matrix's change independently | Rank 64 yields chance level |
+| **Joint SVD** | Stack all weight-change vectors, single SVD | Sub-full rank also fails |
 
-2. **Universal integrability** &mdash; Optimization trajectories remain confined to a low-dimensional execution manifold with near-perfect integrability (&rho; &asymp; 1.000). Commutator defect onset reliably precedes generalization (42/42 conditions).
+This reveals the **holographic encoding principle**: grokked solutions are *globally low-rank* in the space of learning directions but *locally full-rank* in parameter space. The only method that efficiently reconstructs the solution is the one that leverages the training trajectory itself.
 
-3. **Weight decay phase structure** &mdash; Grokking timescale, curvature depth, reconstruction threshold, and defect lead covary systematically with weight decay, revealing distinct dynamical regimes. Zero decay has curvature but no grokking.
+### Additional findings
 
-4. **Holographic incompressibility** &mdash; Solutions occupy only 4&ndash;8 PCA directions yet are distributed across full-rank weights and destroyed by minimal perturbation. Neither SVD, pruning, nor &plusmn;5% scaling preserves performance.
+- **Circuit separability**: Gradient-based probes show task circuits are nearly orthogonal in activation space (selectivity index > 0.96, subspace overlap < 0.12), yet holographically entangled in weight space.
+- **Weight decay modulates compressibility**: Higher WD makes the trunk *less* compressible by per-matrix SVD despite constant spectral entropy (~0.87).
+- **Heads vs trunk**: Task heads are highly compressible (rank 64 gives >99%); the holographic encoding lives entirely in the shared trunk.
+- **Task-agnostic PCs**: No trajectory PC is task-specific---removing any critical PC kills all three tasks simultaneously.
 
-5. **Transverse fragility and redundancy** &mdash; Removing <10% of orthogonal gradient components eliminates grokking. Dual-task models partially recover at extreme deletion (50%), suggesting redundant center manifolds; tri-task models do not.
+## Model Configurations
 
-<p align="center">
-  <img src="modadd_modmul/plots/figMT_K_integrability_s42.png" width="45%" alt="Integrability">
-  <img src="tri_task/plots/figTT_W2_hero_defect_predicts_grok.png" width="45%" alt="Defect predicts grokking">
-</p>
-<p align="center"><em>Left: Near-perfect integrability (&rho; &asymp; 1.000) in dual-task training. Right: Commutator defect onset precedes grokking across tri-task conditions.</em></p>
+| Model | d_model | Layers | Heads | d_ff | Parameters |
+|-------|---------|--------|-------|------|------------|
+| Baseline | 128 | 2 | 4 | 256 | 315K |
+| Medium | 128 | 4 | 4 | 256 | 580K |
+| Large | 256 | 4 | 8 | 512 | 2.2M |
 
-## Model
-
-- **Architecture**: 2-layer Transformer encoder, pre-norm, d_model=128, 4 heads, d_ff=256, GELU, no dropout
-- **Dual-task**: ~303k params, shared trunk + 2 heads for (x+y) mod 97 and (x&middot;y) mod 97
-- **Tri-task**: ~315k params, shared trunk + 3 heads (adds x&sup2;+y&sup2; mod 97)
-- **Optimizer**: AdamW, lr=1e-3, &beta;&#8322;=0.98, batch 512, grad clip 1.0
-- **Weight decay sweep**: &lambda; &isin; {0.0, 0.1, 0.2, 0.3, 0.5, 1.0} &times; 3 seeds (42, 137, 2024)
+Weight decay sweep: &lambda; &isin; {0.1, 0.2, 0.3, 0.5, 1.0} for each scale.
 
 ## Repository Structure
 
 ```
-multitask-grokking/
-├── modadd_modmul/          # Dual-task experiments (mod-add + mod-mul)
-│   ├── train_multitask.py          # Training script (all WD × seeds)
-│   ├── pca_analysis.py             # Trajectory PCA and manifold analysis
-│   ├── commutator_analysis.py      # Commutator defect and integrability
-│   ├── hessian_analysis.py         # Hessian bottom eigenvalue estimation
-│   ├── hessian_aggregate.py        # Multi-seed Hessian summary
-│   ├── hessian_wd*.py              # Per-condition Hessian runs
-│   ├── pca_threshold_scan.py       # Reconstruction threshold k* scan
-│   ├── gradient_projection_ablation.py  # Orthogonal gradient deletion
-│   ├── eigenvector_ablation*.py    # Eigenvector ablation variants
-│   ├── postgrok_compression.py     # SVD/pruning/scaling compression tests
-│   ├── snapshot_decomposition.py   # Temporal decomposition analysis
-│   ├── defect_wd_comparison.py     # Cross-WD defect comparison
-│   ├── fit_wd_groktime.py          # WD vs grok time analysis
-│   └── plots/                      # 125 figures (figMT_*, figTHR_*, etc.)
+holographic_encoding/
+├── modadd_modmul/              # Dual-task training & analysis (mod-add + mod-mul)
+│   ├── train_multitask.py
+│   ├── pca_analysis.py
+│   ├── commutator_analysis.py
+│   └── plots/
 │
-├── tri_task/               # Tri-task experiments (+ mod-sq)
-│   ├── train_tritask.py            # Training script
-│   ├── train_wd02_03.py            # Additional WD conditions
-│   ├── pca_analysis.py             # Trajectory PCA
-│   ├── commutator_analysis.py      # Commutator defect
-│   ├── hessian_analysis.py         # Hessian eigenvalues
-│   ├── generalization_dynamics.py  # Defect-grokking lead time analysis
-│   ├── pca_threshold_scan.py       # Reconstruction threshold k*
-│   ├── ortho_fine_scan.py          # Fine-grained orthogonal deletion
-│   └── plots/                      # 79 figures (figTT_*, figTRI_*, etc.)
+├── tri_task/                   # Tri-task training & analysis (+ mod-sq)
+│   ├── train_tritask.py
+│   ├── pca_analysis.py
+│   ├── commutator_analysis.py
+│   └── plots/
 │
-└── .gitignore              # Excludes .pt checkpoints (~20GB)
+├── scaled/                     # Scaled sweep (3 sizes x 5 WDs = 15 conditions)
+│   ├── train_scaled.py                # Train all 15 models
+│   ├── run_all_probes.py              # Run all probes (trajectory PCA, SVD, separability)
+│   └── plots_scaled/                  # 145 figures
+│       ├── fig_large_cumul_by_task.png        # Trajectory PCA by task (Fig 1)
+│       ├── fig_trunk_svd_vs_wd.png            # Per-matrix SVD vs WD (Fig 2)
+│       └── fig_recon_vs_params_ext.png        # 3-method comparison (Fig 3)
+│
+├── circuit_separability_probe.py      # Gradient-based selectivity index & subspace overlap
+├── probe3_directional_ablation.py     # Directional ablation (dose-response)
+├── probe3_trunk_ablation.py           # Trunk-interior SI and cross-ablation
+├── probe_pc_vs_task.py                # PC removal / cumulative reconstruction
+├── head_svd_comparison.py             # Head vs trunk SVD compressibility
+├── weight_matrix_svd.py              # Per-matrix SVD spectra & reconstruction
+│
+├── plots_separability/         # 46 figures from baseline separability probes
+└── .gitignore
 ```
 
 ## Running the Experiments
@@ -78,65 +80,62 @@ pip install torch numpy matplotlib scipy tqdm
 ### 1. Train models
 
 ```bash
-# Dual-task: trains all 18 conditions (6 WD × 3 seeds)
+# Baseline dual-task and tri-task
 python modadd_modmul/train_multitask.py
-
-# Tri-task: trains all 18 conditions
 python tri_task/train_tritask.py
-python tri_task/train_wd02_03.py  # WD=0.2, 0.3 conditions
+
+# Scaled sweep: 3 model sizes x 5 weight decays
+python scaled/train_scaled.py
 ```
 
-Checkpoints are saved to `results/` subdirectories (~20GB total, excluded from git).
+Checkpoints are saved to `results/` subdirectories (~20GB total, excluded from git via `*.pt` in `.gitignore`).
 
-### 2. Analysis pipeline
-
-Run in order after training completes:
+### 2. Run probes
 
 ```bash
-# ── Dual-task analyses ──
-python modadd_modmul/pca_analysis.py              # Trajectory PCA, eigenspectra
-python modadd_modmul/commutator_analysis.py        # Commutator defect, integrability
-python modadd_modmul/hessian_analysis.py           # Hessian bottom eigenvalue
-python modadd_modmul/pca_threshold_scan.py         # Reconstruction threshold k*
-python modadd_modmul/postgrok_compression.py       # Compression tests (SVD, pruning, scaling)
-python modadd_modmul/gradient_projection_ablation.py  # Orthogonal gradient deletion
-
-# ── Tri-task analyses ──
-python tri_task/pca_analysis.py
-python tri_task/commutator_analysis.py
-python tri_task/hessian_analysis.py
-python tri_task/pca_threshold_scan.py
-python tri_task/generalization_dynamics.py         # Defect lead time analysis
-python tri_task/ortho_fine_scan.py                 # Fine-grained deletion scan
+# All 6 probes across 15 conditions (trajectory PCA, per-matrix SVD, head SVD,
+# directional ablation, trunk SI/overlap, circuit separability)
+python scaled/run_all_probes.py
 ```
 
-All scripts produce figures in their respective `plots/` directories.
+### 3. Individual analyses
 
-## Key Figures
+```bash
+python circuit_separability_probe.py       # Selectivity index, subspace overlap
+python probe3_directional_ablation.py      # Dose-response ablation curves
+python probe3_trunk_ablation.py            # Trunk-interior SI, cross-ablation
+python probe_pc_vs_task.py                 # Cumulative & removal PC reconstruction
+python head_svd_comparison.py              # Head vs trunk compressibility
+python weight_matrix_svd.py               # Per-matrix SVD spectra
+```
 
-| Figure | File | Description |
-|--------|------|-------------|
-| Training curves | `figMT_A_accuracy_s42.png` | Dual-task accuracy showing staggered grokking |
-| Integrability | `figMT_K_integrability_s42.png` | &rho; &asymp; 1.000 across training |
-| Defect traces | `figMT_J_defect_s42.png` | Commutator defect with orthogonal projection |
-| Hessian phase | `figMT_H18_combined_dual.png` | Grok time vs curvature depth across WD |
-| Compression | `figCOMP_A_compression.png` | SVD/pruning/scaling all fail |
-| Threshold k* | `figTHR_B_threshold_vs_wd.png` | Reconstruction threshold vs weight decay |
-| Defect predicts grokking | `figTT_W2_hero_defect_predicts_grok.png` | Defect onset leads grokking (tri-task) |
-| Orthogonal deletion | `figORTHO_fine_dose_response.png` | Dose-response with 10% fragility cliff |
-| Lead time | `figTT_X_defect_lead_time.png` | Defect lead time across WD |
+## Key Results (summary)
 
-## Companion Papers
+**k\*(95%)**: minimum trajectory PCs for >95% accuracy reconstruction
 
-- [Low-Dimensional Execution Manifolds in Transformer Learning Dynamics](https://arxiv.org/abs/2602.10496) &mdash; Single-task geometric analysis (arXiv:2602.10496)
-- **Low-Dimensional and Transversely Curved Optimization Dynamics in Grokking** &mdash; Companion paper on integrability and curvature
-- **Early-Warning Signals of Grokking via Loss-Landscape Geometry** &mdash; Extension to Dyck languages and SCAN benchmark
+| Model | WD=0.1 | WD=0.2 | WD=0.3 | WD=0.5 | WD=1.0 |
+|-------|--------|--------|--------|--------|--------|
+| Baseline | 5 | 5 | 6 | 3 | 5 |
+| Medium | 5 | 5 | 4 | 3 | 4 |
+| Large | 4 | 3 | 3 | 2 | 2 |
+
+**Per-matrix SVD at rank 64** (trunk only): 3%--87% accuracy depending on WD.
+
+**Joint SVD at half rank**: 1%--11% accuracy. Full rank required for recovery.
+
+**Selectivity index**: >0.96 across all 15 conditions (activation-level separability).
+
+## Related Papers
+
+- [Low-Dimensional Execution Manifolds in Transformer Learning Dynamics](https://arxiv.org/abs/2602.10496) (arXiv:2602.10496)
+- [Low-Dimensional and Transversely Curved Optimization Dynamics in Grokking](https://arxiv.org/abs/2602.16746) (arXiv:2602.16746)
+- [Early-Warning Signals of Grokking via Loss-Landscape Geometry](https://arxiv.org/abs/2602.16967) (arXiv:2602.16967)
 
 ## Citation
 
 ```bibtex
-@article{xu2026multitask,
-  title={Multi-Task Grokking Reveals Holographic Solutions, Saddle-Mediated Transitions, and a Weight Decay Phase Diagram},
+@article{xu2026holographic,
+  title={Global Low-Rank, Local Full-Rank: The Holographic Encoding of Learned Algorithms},
   author={Xu, Yongzhong},
   journal={arXiv preprint},
   year={2026}

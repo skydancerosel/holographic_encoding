@@ -13,9 +13,6 @@ __pycache__/
 *.log
 nohup.out
 
-# Compiled paper output (source .tex/.bib are tracked)
-paper.pdf
-paper.aux
-paper.bbl
-paper.blg
-paper.out
+# Paper
+paper.*
+references.bib
