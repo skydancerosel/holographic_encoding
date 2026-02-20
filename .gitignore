@@ -12,3 +12,12 @@ __pycache__/
 # Logs
 *.log
 nohup.out
+
+# Paper (kept separate)
+paper.tex
+paper.pdf
+paper.aux
+paper.bbl
+paper.blg
+paper.out
+references.bib
