@@ -1,3 +1,17 @@
+Multi-task grokking experiments showing that grokked Transformers encode learned algorithms through globally low-rank but locally full-rank weight structure. Includes training code, analysis probes (trajectory PCA, per-matrix SVD, joint SVD, circuit separability), and all figures for 15 experimental conditions (3 model scales × 5 weight decays).
+
+---
+
+## The Geometry of Multi-Task Grokking: Transverse Instability, Superposition, and Weight Decay Phase Structure
+
+> Yongzhong Xu (2026)
+
+We extend geometric analysis of grokking to multi-task modular arithmetic, training shared-trunk Transformers on dual-task (mod-add + mod-mul) and tri-task (mod-add + mod-mul + mod-sq) objectives across a systematic weight decay sweep (up to 90 runs). We find five consistent phenomena: **(1)** Tasks grok in a fixed order (mul &rarr; sq &rarr; add) with near-orthogonal task heads. **(2)** Optimization trajectories remain confined to a low-dimensional execution manifold with near-perfect integrability (&rho; &asymp; 1.000), and commutator defect onset precedes grokking in all 42 tested conditions. **(3)** Weight decay acts as a phase parameter controlling grokking timescale, Hessian curvature depth, and reconstruction threshold; zero decay has curvature but no grokking. **(4)** Solutions occupy only 4--8 PCA directions yet are full-rank, incompressible, and destroyed by &plusmn;5% scaling (holographic incompressibility). **(5)** Removing <10% of orthogonal gradient components eliminates grokking, but dual-task models recover at 50% deletion via redundant center manifolds, while tri-task models do not (transverse fragility).
+
+The `modadd_modmul/` and `tri_task/` directories contain all training scripts and analysis code for this paper.
+
+---
+
 # Global Low-Rank, Local Full-Rank: The Holographic Encoding of Learned Algorithms
 
 Code and figures for the paper:
